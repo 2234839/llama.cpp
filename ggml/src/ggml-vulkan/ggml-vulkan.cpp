@@ -3427,12 +3427,15 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
     }
     const bool is_rdna3_or_4 = device->vendor_id == VK_VENDOR_ID_AMD && (device->architecture == AMD_RDNA3 || device->architecture == AMD_RDNA4);
     // RDNA3/4 and NVIDIA except pre-Turing: use 4 rows for MUL_MAT_ID MMVQ.
+    // Intel XE2: MUL_MAT_ID MMVQ with 4 rows per workgroup is +2.5% tg128 on Arc B65 (same tuning as RDNA3/4 / NVIDIA below).
+    const bool is_intel_xe2 = device->vendor_id == VK_VENDOR_ID_INTEL && device->architecture == vk_device_architecture::INTEL_XE2;
+    // RDNA3/4, Intel XE2 and NVIDIA except pre-Turing: use 4 rows for MUL_MAT_ID MMVQ.
     auto const &rm_id = [&](uint32_t rows) {
         if (device->vendor_id == VK_VENDOR_ID_NVIDIA &&
             device->architecture != vk_device_architecture::NVIDIA_PRE_TURING) {
             return 4u;
         }
-        return is_rdna3_or_4 ? 4u : rows;
+        return (is_rdna3_or_4 || is_intel_xe2) ? 4u : rows;
     };
     uint32_t rm_iq = 2 * rm_kq;
 
